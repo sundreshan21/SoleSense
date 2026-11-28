@@ -1,0 +1,20 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.zip
+
+# Environment & Virtual Environments
+.env
+.venv/
+env/
+venv/
+ENV/
+
+# Local data & logs
+scans.csv
+*.log
+
+# OS generated
+.DS_Store
+Thumbs.db

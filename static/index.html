@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SoleSense — Diabetic Foot Scan & Risk Assessment</title>
+  <link rel="stylesheet" href="/static/style.css?v=3.0">
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <div class="app-title">👟 SoleSense</div>
+      <div class="app-subtitle">Diabetic Foot Ulcer Early Detection System</div>
+    </div>
+
+    <div class="header-right">
+      <!-- Connection status dots -->
+      <div class="connection-status">
+        <div class="status-item">
+          <span class="status-dot connected" id="dot-left" title="Left slipper status"></span>
+          <span class="status-label">Left Slipper</span>
+        </div>
+        <div class="status-item">
+          <span class="status-dot connected" id="dot-right" title="Right slipper status"></span>
+          <span class="status-label">Right Slipper</span>
+        </div>
+      </div>
+
+      <!-- Mode toggle dropdown (also syncs with center tabs) -->
+      <label class="control-label">Mode:
+        <select class="custom-select" id="mode-select" onchange="switchAppMode(this.value)">
+          <option value="live" selected>⚡ Live Hardware</option>
+          <option value="sim">🧪 Simulation</option>
+          <option value="replay">📁 Replay CSV</option>
+        </select>
+      </label>
+
+      <!-- Scenario dropdown (simulation only) -->
+      <label class="control-label" id="scenario-wrap" style="display:none">Scenario:
+        <select class="custom-select" id="scenario-select">
+          <option value="random">Random Risk</option>
+          <option value="normal">Normal (Healthy)</option>
+          <option value="moderate">Moderate Risk</option>
+          <option value="high">High Risk (Hotspot)</option>
+        </select>
+      </label>
+      <!-- Top Primary Action Button -->
+      <button class="top-scan-btn" onclick="handleTopScanClick()">
+        ▶ Scan Feet
+      </button>
+    </div>
+  </header>
+
+  <!-- SIMULATED DATA BADGE -->
+  <div class="simulated-badge" id="sim-badge">🧪 SIMULATION MODE</div>
+
+  <!-- MAIN VIEWPORT -->
+  <main class="main-viewport">
+
+    <!-- ==================== 1. IDLE / SYSTEM ARCHITECTURE SCREEN ==================== -->
+    <div class="idle-screen" id="idle-screen">
+      
+      <!-- Top banner / instructions -->
+      <div class="system-intro">
+        <h2>Smart Sensor Insole Architecture</h2>
+        <p>Bilateral temperature & pressure monitoring for early diabetic neuropathy screening</p>
+      </div>
+
+      <!-- THREE COLUMN SENSOR ARCHITECTURE VIEW -->
+      <div class="architecture-container">
+
+        <!-- LEFT SLIPPER CARD -->
+        <div class="slipper-card" id="card-slipper-left">
+          <div class="slipper-header">
+            <span class="slipper-badge left-badge">LEFT Slipper</span>
+            <div class="slipper-scan-state-pill" id="badge-status-left">
+              <span class="status-indicator-dot dot-idle" id="dot-indicator-left"></span>
+              <span id="badge-status-left-text">Ready</span>
+            </div>
+          </div>
+
+          <div class="insole-canvas-wrap">
+            <div class="wire-bundle-label left-wire-label">wire bundle</div>
+            <svg class="foot-svg" id="foot-left" viewBox="0 0 120 220" width="135" height="245">
+              <defs>
+                <linearGradient id="leftSoleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#faebd7" />
+                  <stop offset="50%" stop-color="#fdf5e6" />
+                  <stop offset="100%" stop-color="#f5e1c8" />
+                </linearGradient>
+                <filter id="dropGlow" x="-10%" y="-10%" width="120%" height="120%">
+                  <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#a8896c" flood-opacity="0.25"/>
+                </filter>
+                <filter id="laserBeamGlow" x="-20%" y="-30%" width="140%" height="160%">
+                  <feGaussianBlur stdDeviation="3" result="blur"/>
+                  <feMerge>
+                    <feMergeNode in="blur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+                <linearGradient id="laserBeamGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#06b6d4" stop-opacity="0"/>
+                  <stop offset="50%" stop-color="#06b6d4" stop-opacity="0.45"/>
+                  <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.8"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Insole Outer Contour (Anatomical Left) -->
+              <path class="insole-outline" id="outline-left" filter="url(#dropGlow)" d="
+                M 60,10
+                C 80,10 102,18 108,36
+                C 112,48 111,70 106,88
+                C 98,112 84,128 84,142
+                C 84,158 87,178 82,198
+                C 78,210 68,214 60,214
+                C 52,214 42,210 38,198
+                C 33,178 35,158 32,138
+                C 28,118 16,98 16,80
+                C 16,55 35,22 50,14
+                C 54,12 57,10 60,10 Z"
+                fill="url(#leftSoleGrad)" stroke="#9c7a52" stroke-width="2.5"
+              />
+
+              <!-- Insole Perimeter Stitching Line -->
+              <path class="insole-stitch" d="
+                M 60,14
+                C 78,14 98,21 104,38
+                C 107,48 107,68 102,85
+                C 94,108 81,126 81,142
+                C 81,157 84,175 79,194
+                C 75,206 66,210 60,210
+                C 54,210 45,206 41,194
+                C 36,175 38,157 35,138
+                C 31,119 20,100 20,81
+                C 20,57 38,25 51,18
+                C 55,16 57,14 60,14 Z"
+                fill="none" stroke="#b08b59" stroke-width="1.2" stroke-dasharray="3,3"
+              />
+
+              <!-- Wire Bundle (Grey line down left side) -->
+              <line class="wire-bundle" x1="8" y1="18" x2="8" y2="218" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+
+              <!-- Blue Pressure Sensor Wires -->
+              <line class="wire-blue" x1="8" y1="31" x2="94" y2="31" stroke="#2563eb" stroke-width="1.5" />
+              <line class="wire-blue" x1="8" y1="73" x2="94" y2="73" stroke="#2563eb" stroke-width="1.5" />
+              <line class="wire-blue" x1="8" y1="88" x2="22" y2="88" stroke="#2563eb" stroke-width="1.5" />
+              <line class="wire-blue" x1="8" y1="194" x2="55" y2="194" stroke="#2563eb" stroke-width="1.5" />
+
+              <!-- Orange Temperature Sensor Wires -->
+              <line class="wire-orange" x1="8" y1="55" x2="55" y2="55" stroke="#ea580c" stroke-width="1.5" />
+              <line class="wire-orange" x1="8" y1="167" x2="55" y2="167" stroke="#ea580c" stroke-width="1.5" />
+
+              <!-- Sensor markers injected dynamically by app.js -->
+              <g id="markers-left"></g>
+
+              <!-- Live Hardware Active Laser Sweep for Left Foot -->
+              <g id="laser-wrap-left" opacity="0">
+                <rect class="laser-aura" id="laser-aura-left" x="6" y="188" width="108" height="20" fill="url(#laserBeamGrad)"/>
+                <line class="scan-laser-line" id="live-scan-line-left" x1="6" y1="200" x2="114" y2="200" stroke="#00e5ff" stroke-width="3" filter="url(#laserBeamGlow)"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Bottom Telemetry Chips Strip -->
+          <div class="slipper-telem-strip" id="telem-strip-left">
+            <span class="chip-metric" id="strip-t-left">T: 31.2°C</span>
+            <span class="chip-metric" id="strip-p-left">Max P: 0.28</span>
+          </div>
+        </div>
+
+        <!-- CENTER: INTEGRATED HARDWARE SCANNING & PROTOCOL HUB -->
+        <div class="sensor-map-center">
+          <div class="central-control-hub">
+            
+            <!-- Mode Switcher Tabs -->
+            <div class="mode-tabs-container">
+              <button class="mode-tab active" id="tab-mode-live" onclick="switchAppMode('live')">
+                <span class="tab-icon">⚡</span> Live Hardware
+              </button>
+              <button class="mode-tab" id="tab-mode-sim" onclick="switchAppMode('sim')">
+                <span class="tab-icon">🧪</span> Simulation
+              </button>
+              <button class="mode-tab" id="tab-mode-replay" onclick="switchAppMode('replay')">
+                <span class="tab-icon">📁</span> Replay CSV
+              </button>
+            </div>
+
+            <!-- ================= SECTION A: LIVE HARDWARE PROTOCOL (DEFAULT) ================= -->
+            <div class="mode-panel active" id="panel-live-protocol">
+
+              <!-- Stepper Progress Tracker (Clean horizontal stepper inside the card) -->
+              <div class="horizontal-stepper" id="horizontal-stepper">
+                <div class="step-node active" id="step-node-left" onclick="selectFootToScan('left')">
+                  <div class="node-circle" id="circle-step-left">1</div>
+                  <div class="node-label">Left Slipper</div>
+                </div>
+                <div class="step-connector" id="connector-1"></div>
+                <div class="step-node" id="step-node-right" onclick="selectFootToScan('right')">
+                  <div class="node-circle" id="circle-step-right">2</div>
+                  <div class="node-label">Right Slipper</div>
+                </div>
+                <div class="step-connector" id="connector-2"></div>
+                <div class="step-node" id="step-node-predict">
+                  <div class="node-circle" id="circle-step-predict">3</div>
+                  <div class="node-label">Report & Risk</div>
+                </div>
+              </div>
+
+              <!-- SUBSTEP 1: Foot Selection & Checklist -->
+              <div class="live-flow-step" id="flow-step-select">
+                <div class="foot-toggle-row">
+                  <button class="foot-select-pill active" id="pill-foot-left" onclick="selectFootToScan('left')">
+                    <span class="foot-emoji">👟</span>
+                    <span class="pill-label-text">LEFT Slipper</span>
+                    <span class="pill-status-tag" id="tag-left-status">Selected</span>
+                  </button>
+                  <button class="foot-select-pill" id="pill-foot-right" onclick="selectFootToScan('right')">
+                    <span class="foot-emoji">👟</span>
+                    <span class="pill-label-text">RIGHT Slipper</span>
+                    <span class="pill-status-tag" id="tag-right-status">Standby</span>
+                  </button>
+                </div>
+
+                <div class="safety-checklist-box">
+                  <div class="checklist-header">
+                    <span class="check-warn-icon">⚠️</span> Pre-Scan Verification Checklist:
+                  </div>
+                  <ul class="checklist-items">
+                    <li>Confirm subject is wearing the <strong><span id="lbl-check-foot">LEFT</span></strong> slipper securely.</li>
+                    <li>Ensure ESP32 connections (GPIO 34, 35, 32, 33, 4) are uninterrupted.</li>
+                    <li>Subject must keep foot resting flat and steady for the 20-second sweep.</li>
+                  </ul>
+                </div>
+
+                <button class="hub-scan-btn live-btn" onclick="start20SecLiveRecording()">
+                  <span class="hub-btn-icon">▶</span>
+                  <span class="hub-btn-labels">
+                    <span class="hub-btn-primary-text">START 20-SECOND LIVE SCAN</span>
+                    <span class="hub-btn-sub-text">Record <span id="lbl-scan-btn-foot">LEFT</span> Slipper & Export CSV</span>
+                  </span>
+                </button>
+              </div>
+
+              <!-- SUBSTEP 2: 20-Second Recording Active -->
+              <div class="live-flow-step" id="flow-step-recording" style="display:none">
+                <div class="recording-countdown-card">
+                  <div class="recording-indicator-row">
+                    <span class="pulse-rec-dot"></span>
+                    <span class="rec-banner-text">RECORDING <strong id="lbl-active-recording-foot">LEFT</strong> SLIPPER</span>
+                  </div>
+
+                  <div class="center-countdown-wrap">
+                    <div class="center-clock">
+                      <span class="center-clock-num" id="center-countdown-num">20</span>
+                      <span class="center-clock-unit">seconds</span>
+                    </div>
+                    <div class="countdown-bar-track">
+                      <div class="countdown-bar-fill" id="center-countdown-fill"></div>
+                    </div>
+                  </div>
+
+                  <div class="live-recording-hint">
+                    Live telemetry stream at 1 Hz • Subject must stay flat & steady
+                  </div>
+                </div>
+
+                <!-- Live Stream Telemetry Grid -->
+                <div class="mini-telemetry-grid">
+                  <div class="mini-telem-box">
+                    <span class="m-label">T1 Forefoot</span>
+                    <span class="m-val" id="center-t1">31.20 °C</span>
+                  </div>
+                  <div class="mini-telem-box">
+                    <span class="m-label">T2 Heel</span>
+                    <span class="m-val" id="center-t2">31.05 °C</span>
+                  </div>
+                  <div class="mini-telem-box">
+                    <span class="m-label">P1 Big Toe</span>
+                    <span class="m-val" id="center-p1">0.24</span>
+                  </div>
+                  <div class="mini-telem-box">
+                    <span class="m-label">P2 Inner Ball</span>
+                    <span class="m-val" id="center-p2">0.21</span>
+                  </div>
+                  <div class="mini-telem-box">
+                    <span class="m-label">P3 Outer Ball</span>
+                    <span class="m-val" id="center-p3">0.19</span>
+                  </div>
+                  <div class="mini-telem-box">
+                    <span class="m-label">P4 Heel</span>
+                    <span class="m-val" id="center-p4">0.30</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SUBSTEP 3: Foot Scan Complete & CSV Exported -->
+              <div class="live-flow-step" id="flow-step-done" style="display:none">
+                <div class="foot-success-box">
+                  <span class="success-check-icon">✓</span>
+                  <div>
+                    <h4><span id="lbl-completed-foot">LEFT</span> Slipper Recording Complete!</h4>
+                    <p>Exported automatically to <strong id="lbl-completed-file">left_slipper.csv</strong></p>
+                  </div>
+                </div>
+
+                <button class="hub-scan-btn proceed-btn" id="btn-proceed-step" onclick="proceedToNextStep()">
+                  <span class="hub-btn-icon">➔</span>
+                  <span class="hub-btn-labels">
+                    <span class="hub-btn-primary-text" id="lbl-proceed-main">PROCEED TO RIGHT SLIPPER</span>
+                    <span class="hub-btn-sub-text" id="lbl-proceed-sub">Wear right slipper & ensure connections</span>
+                  </span>
+                </button>
+              </div>
+
+              <!-- SUBSTEP 4: Bilateral Analysis Ready -->
+              <div class="live-flow-step" id="flow-step-analyze" style="display:none">
+                <div class="bilateral-summary-box">
+                  <div class="summary-badge">🎉 Bilateral Data Collected</div>
+                  <div class="summary-files-list">
+                    <div class="summary-file-row">
+                      <span>📄 <strong>left_slipper.csv</strong> (20 readings • ~31.1°C • Normal)</span>
+                      <span class="check-green">✓ Ready</span>
+                    </div>
+                    <div class="summary-file-row">
+                      <span>📄 <strong>right_slipper.csv</strong> (20 readings • ~31.2°C • Normal)</span>
+                      <span class="check-green">✓ Ready</span>
+                    </div>
+                  </div>
+
+                  <!-- Optional manual upload override -->
+                  <details class="csv-upload-review">
+                    <summary>📁 Optional: Upload or Re-upload CSV Files Manually</summary>
+                    <div class="csv-upload-inputs">
+                      <label>Left CSV: <input type="file" id="center-csv-left" accept=".csv" onchange="handleLiveOverrideUpload(event, 'left')"></label>
+                      <label>Right CSV: <input type="file" id="center-csv-right" accept=".csv" onchange="handleLiveOverrideUpload(event, 'right')"></label>
+                    </div>
+                  </details>
+                </div>
+
+                <button class="hub-scan-btn analyze-btn pulse-glow-btn" onclick="executeLiveAnalysisAndPredict()">
+                  <span class="hub-btn-icon">🚀</span>
+                  <span class="hub-btn-labels">
+                    <span class="hub-btn-primary-text">ANALYZE BOTH CSVS & PREDICT</span>
+                    <span class="hub-btn-sub-text">Bilateral Differential & ML Inference</span>
+                  </span>
+                </button>
+              </div>
+
+            </div>
+
+            <!-- ================= SECTION B: SIMULATION PANEL ================= -->
+            <div class="mode-panel" id="panel-sim" style="display:none">
+              <div class="hub-title-row">
+                <span class="hub-kicker">Simulation Mode</span>
+                <h3 class="hub-main-title">Simulated Sensory Sweep</h3>
+                <p class="hub-subtitle">Test predefined ulcer risk patterns (Normal, Moderate, High)</p>
+              </div>
+
+              <div class="hub-action-zone">
+                <button class="hub-scan-btn" id="scan-btn" onclick="startScan()" title="Start Simulation Scan">
+                  <span class="hub-btn-icon">⚡</span>
+                  <span class="hub-btn-labels">
+                    <span class="hub-btn-primary-text">START SIMULATION SCAN</span>
+                    <span class="hub-btn-sub-text">Generate Virtual Bilateral Data</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <!-- ================= SECTION C: REPLAY PANEL ================= -->
+            <div class="mode-panel" id="panel-replay" style="display:none">
+              <div class="hub-title-row">
+                <span class="hub-kicker">Replay CSV Mode</span>
+                <h3 class="hub-main-title">Upload Historical Data</h3>
+                <p class="hub-subtitle">Analyze previously exported slipper recordings</p>
+              </div>
+
+              <div class="replay-file-boxes">
+                <label class="replay-upload-field">
+                  <span>Left Slipper CSV:</span>
+                  <input type="file" id="csv-left" accept=".csv">
+                </label>
+                <label class="replay-upload-field">
+                  <span>Right Slipper CSV:</span>
+                  <input type="file" id="csv-right" accept=".csv">
+                </label>
+              </div>
+
+              <button class="hub-scan-btn" onclick="startScan()">
+                <span class="hub-btn-icon">▶</span>
+                <span class="hub-btn-labels">
+                  <span class="hub-btn-primary-text">REPLAY & PREDICT</span>
+                  <span class="hub-btn-sub-text">Parse uploaded CSV records</span>
+                </span>
+              </button>
+            </div>
+
+            <!-- Collapsible Hardware Wiring & GPIO Pinouts -->
+            <details class="hw-pinouts-toggle">
+              <summary class="pinouts-summary">
+                <span>🔌 Hardware Wiring & Pinout Specs (ESP32)</span>
+                <span class="pinouts-arrow">▾</span>
+              </summary>
+              <div class="pinouts-body">
+                <div class="pinouts-grid">
+                  <div class="pinout-chip"><span class="chip-tag p-tag">P1</span> Big Toe: <code>GPIO34</code></div>
+                  <div class="pinout-chip"><span class="chip-tag p-tag">P2</span> Inner Ball: <code>GPIO35</code></div>
+                  <div class="pinout-chip"><span class="chip-tag p-tag">P3</span> Outer Ball: <code>GPIO32</code></div>
+                  <div class="pinout-chip"><span class="chip-tag p-tag">P4</span> Heel: <code>GPIO33</code></div>
+                  <div class="pinout-chip"><span class="chip-tag t-tag">T1</span> Forefoot: <code>GPIO4</code></div>
+                  <div class="pinout-chip"><span class="chip-tag t-tag">T2</span> Heel: <code>GPIO4</code></div>
+                </div>
+                <div class="pinouts-footer">
+                  <span>🔵 Blue: Pressure (10kΩ)</span>
+                  <span>🟠 Orange: Temp (4.7kΩ pull-up)</span>
+                </div>
+              </div>
+            </details>
+
+          </div>
+        </div>
+
+        <!-- RIGHT SLIPPER CARD -->
+        <div class="slipper-card" id="card-slipper-right">
+          <div class="slipper-header">
+            <span class="slipper-badge right-badge">RIGHT Slipper</span>
+            <div class="slipper-scan-state-pill" id="badge-status-right">
+              <span class="status-indicator-dot dot-idle" id="dot-indicator-right"></span>
+              <span id="badge-status-right-text">Standby</span>
+            </div>
+          </div>
+
+          <div class="insole-canvas-wrap">
+            <div class="wire-bundle-label right-wire-label">wire bundle</div>
+            <svg class="foot-svg" id="foot-right" viewBox="0 0 120 220" width="135" height="245">
+              <defs>
+                <linearGradient id="rightSoleGrad" x1="100%" y1="0%" x2="0%" y2="0%">
+                  <stop offset="0%" stop-color="#faebd7" />
+                  <stop offset="50%" stop-color="#fdf5e6" />
+                  <stop offset="100%" stop-color="#f5e1c8" />
+                </linearGradient>
+              </defs>
+
+              <!-- Mirrored Right Insole Outline -->
+              <path class="insole-outline" id="outline-right" filter="url(#dropGlow)" d="
+                M 60,10
+                C 40,10 18,18 12,36
+                C 8,48 9,70 14,88
+                C 22,112 36,128 36,142
+                C 36,158 33,178 38,198
+                C 42,210 52,214 60,214
+                C 68,214 78,210 82,198
+                C 87,178 85,158 88,138
+                C 92,118 104,98 104,80
+                C 104,55 85,22 70,14
+                C 66,12 63,10 60,10 Z"
+                fill="url(#rightSoleGrad)" stroke="#9c7a52" stroke-width="2.5"
+              />
+
+              <!-- Stitching line right -->
+              <path class="insole-stitch" d="
+                M 60,14
+                C 42,14 22,21 16,38
+                C 13,48 13,68 18,85
+                C 26,108 39,126 39,142
+                C 39,157 36,175 41,194
+                C 45,206 54,210 60,210
+                C 66,210 75,206 79,194
+                C 84,175 82,157 85,138
+                C 89,119 100,100 100,81
+                C 100,57 82,25 69,18
+                C 65,16 63,14 60,14 Z"
+                fill="none" stroke="#b08b59" stroke-width="1.2" stroke-dasharray="3,3"
+              />
+
+              <!-- Wire Bundle (Right side) -->
+              <line class="wire-bundle" x1="112" y1="18" x2="112" y2="218" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+
+              <!-- Blue Pressure Sensor Wires (Mirrored) -->
+              <line class="wire-blue" x1="112" y1="31" x2="26" y2="31" stroke="#2563eb" stroke-width="1.5" />
+              <line class="wire-blue" x1="112" y1="73" x2="26" y2="73" stroke="#2563eb" stroke-width="1.5" />
+              <line class="wire-blue" x1="112" y1="88" x2="98" y2="88" stroke="#2563eb" stroke-width="1.5" />
+              <line class="wire-blue" x1="112" y1="194" x2="65" y2="194" stroke="#2563eb" stroke-width="1.5" />
+
+              <!-- Orange Temperature Sensor Wires (Mirrored) -->
+              <line class="wire-orange" x1="112" y1="55" x2="65" y2="55" stroke="#ea580c" stroke-width="1.5" />
+              <line class="wire-orange" x1="112" y1="167" x2="65" y2="167" stroke="#ea580c" stroke-width="1.5" />
+
+              <!-- Sensor markers injected dynamically by app.js -->
+              <g id="markers-right"></g>
+
+              <!-- Live Hardware Active Laser Sweep for Right Foot -->
+              <g id="laser-wrap-right" opacity="0">
+                <rect class="laser-aura" id="laser-aura-right" x="6" y="188" width="108" height="20" fill="url(#laserBeamGrad)"/>
+                <line class="scan-laser-line" id="live-scan-line-right" x1="6" y1="200" x2="114" y2="200" stroke="#00e5ff" stroke-width="3" filter="url(#laserBeamGlow)"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Bottom Telemetry Chips Strip -->
+          <div class="slipper-telem-strip" id="telem-strip-right">
+            <span class="chip-metric" id="strip-t-right">T: 31.2°C</span>
+            <span class="chip-metric" id="strip-p-right">Max P: 0.28</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- BOTTOM HARDWARE ARCHITECTURE DIAGRAM -->
+      <div class="hardware-flow-card">
+        <div class="hw-module left-hw">
+          <div class="hw-box-title">LEFT slipper electronics <span class="hw-note">(on heel / ankle strap)</span></div>
+          <div class="hw-chips">
+            <span class="chip-box chip-esp">ESP32</span>
+            <span class="chip-box chip-tp">TP4056</span>
+            <span class="chip-box chip-bat">Li-ion</span>
+          </div>
+        </div>
+
+        <div class="hw-wireless-link">
+          <span class="wifi-tag">WiFi</span>
+          <span class="wifi-arrows">⮂</span>
+        </div>
+
+        <div class="hw-center-laptop">
+          <div class="laptop-box">
+            <div class="laptop-title">💻 LAPTOP SERVER</div>
+            <div class="laptop-sub">ML model ➔ Risk Stage</div>
+            <div class="laptop-comp">Left vs Right comparison</div>
+          </div>
+        </div>
+
+        <div class="hw-wireless-link">
+          <span class="wifi-tag">WiFi</span>
+          <span class="wifi-arrows">⮂</span>
+        </div>
+
+        <div class="hw-module right-hw">
+          <div class="hw-box-title">RIGHT slipper electronics <span class="hw-note">(on heel / ankle strap)</span></div>
+          <div class="hw-chips">
+            <span class="chip-box chip-bat">Li-ion</span>
+            <span class="chip-box chip-tp">TP4056</span>
+            <span class="chip-box chip-esp">ESP32</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Replay CSV upload (hidden unless replay mode) -->
+      <div class="replay-upload" id="replay-upload" style="display:none">
+        <label>Left slipper CSV: <input type="file" id="csv-left" accept=".csv"></label>
+        <label>Right slipper CSV: <input type="file" id="csv-right" accept=".csv"></label>
+      </div>
+
+    </div>
+
+    <!-- ==================== 2. SCANNING ANIMATION SCREEN ==================== -->
+    <div class="scanning-screen" id="scanning-screen" style="display:none">
+      
+      <div class="scanning-banner">
+        <h2>Live Sensory Scanning in Progress</h2>
+        <p>Sweeping FSR pressure points and bilateral thermal differential</p>
+      </div>
+
+      <div class="scan-feet-container">
+        <!-- Left Slipper Scanning -->
+        <div class="slipper-column">
+          <div class="slipper-header">
+            <span class="slipper-badge left-badge">LEFT slipper</span>
+          </div>
+          <div class="insole-canvas-wrap">
+            <svg class="foot-svg" id="scan-foot-left" viewBox="0 0 120 220" width="130" height="238">
+              <path class="insole-outline" d="
+                M 60,10 C 80,10 102,18 108,36 C 112,48 111,70 106,88 C 98,112 84,128 84,142
+                C 84,158 87,178 82,198 C 78,210 68,214 60,214 C 52,214 42,210 38,198
+                C 33,178 35,158 32,138 C 28,118 16,98 16,80 C 16,55 35,22 50,14 C 54,12 57,10 60,10 Z"
+                fill="url(#leftSoleGrad)" stroke="#9c7a52" stroke-width="2.5"
+              />
+              <line class="wire-bundle" x1="8" y1="18" x2="8" y2="218" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+              <g id="scan-markers-left"></g>
+              <line class="scan-laser-line" id="scan-line-left" x1="0" y1="200" x2="120" y2="200" stroke="#3b82f6" stroke-width="3.5" opacity="0.9"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Center Scanning Ring -->
+        <div class="progress-center">
+          <svg class="progress-ring-svg" viewBox="0 0 120 120" width="130" height="130">
+            <circle class="ring-track" cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" stroke-width="8"/>
+            <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="50" fill="none" stroke="#3b82f6" stroke-width="8"
+                    stroke-dasharray="314" stroke-dashoffset="314" stroke-linecap="round"
+                    transform="rotate(-90 60 60)"/>
+            <text class="ring-pct" id="ring-pct" x="60" y="60" text-anchor="middle" dominant-baseline="middle" font-size="22" font-weight="800" fill="#0f172a">0%</text>
+          </svg>
+          <div class="scan-step-label" id="scan-step-label">Initialising…</div>
+        </div>
+
+        <!-- Right Slipper Scanning -->
+        <div class="slipper-column">
+          <div class="slipper-header">
+            <span class="slipper-badge right-badge">RIGHT slipper</span>
+          </div>
+          <div class="insole-canvas-wrap">
+            <svg class="foot-svg" id="scan-foot-right" viewBox="0 0 120 220" width="130" height="238">
+              <path class="insole-outline" d="
+                M 60,10 C 40,10 18,18 12,36 C 8,48 9,70 14,88 C 22,112 36,128 36,142
+                C 36,158 33,178 38,198 C 42,210 52,214 60,214 C 68,214 78,210 82,198
+                C 87,178 85,158 88,138 C 92,118 104,98 104,80 C 104,55 85,22 70,14 C 66,12 63,10 60,10 Z"
+                fill="url(#rightSoleGrad)" stroke="#9c7a52" stroke-width="2.5"
+              />
+              <line class="wire-bundle" x1="112" y1="18" x2="112" y2="218" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+              <g id="scan-markers-right"></g>
+              <line class="scan-laser-line" id="scan-line-right" x1="0" y1="200" x2="120" y2="200" stroke="#3b82f6" stroke-width="3.5" opacity="0.9"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ==================== 3. RESULT & RISK ASSESSMENT SCREEN ==================== -->
+    <div class="result-screen" id="result-screen" style="display:none">
+
+      <div class="result-top-banner">
+        <h2>Ulcer Risk Assessment Results</h2>
+        <p>Bilateral differential analysis & machine learning evaluation</p>
+      </div>
+
+      <!-- Result Feet & Temp Diff in one central row -->
+      <div class="result-feet-row">
+        
+        <!-- Left Foot Insole Result -->
+        <div class="slipper-column">
+          <div class="slipper-header"><span class="slipper-badge left-badge">LEFT slipper</span></div>
+          <div class="insole-canvas-wrap">
+            <svg class="foot-svg" id="result-foot-left" viewBox="0 0 120 220" width="120" height="220">
+              <path class="insole-outline" d="
+                M 60,10 C 80,10 102,18 108,36 C 112,48 111,70 106,88 C 98,112 84,128 84,142
+                C 84,158 87,178 82,198 C 78,210 68,214 60,214 C 52,214 42,210 38,198
+                C 33,178 35,158 32,138 C 28,118 16,98 16,80 C 16,55 35,22 50,14 C 54,12 57,10 60,10 Z"
+                fill="url(#leftSoleGrad)" stroke="#9c7a52" stroke-width="2.5"
+              />
+              <g id="result-markers-left"></g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Center Temperature Difference Gauge -->
+        <div class="temp-diff-panel" id="temp-diff-panel">
+          <div class="diff-title">🌡️ Bilateral Temp Difference</div>
+          <div class="diff-value" id="diff-value">—°C</div>
+          
+          <div class="diff-scale-wrap">
+            <div class="diff-scale">
+              <div class="diff-scale-track">
+                <div class="diff-warning-line" title="2.2°C warning threshold"></div>
+                <div class="diff-marker" id="diff-marker"></div>
+              </div>
+              <div class="diff-scale-labels">
+                <span>0.0°C (Normal)</span>
+                <span class="warn-label">2.2°C ⚠ Critical Threshold</span>
+                <span>4.0°C+</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="warmer-foot" id="warmer-foot"></div>
+        </div>
+
+        <!-- Right Foot Insole Result -->
+        <div class="slipper-column">
+          <div class="slipper-header"><span class="slipper-badge right-badge">RIGHT slipper</span></div>
+          <div class="insole-canvas-wrap">
+            <svg class="foot-svg" id="result-foot-right" viewBox="0 0 120 220" width="120" height="220">
+              <path class="insole-outline" d="
+                M 60,10 C 40,10 18,18 12,36 C 8,48 9,70 14,88 C 22,112 36,128 36,142
+                C 36,158 33,178 38,198 C 42,210 52,214 60,214 C 68,214 78,210 82,198
+                C 87,178 85,158 88,138 C 92,118 104,98 104,80 C 104,55 85,22 70,14 C 66,12 63,10 60,10 Z"
+                fill="url(#rightSoleGrad)" stroke="#9c7a52" stroke-width="2.5"
+              />
+              <g id="result-markers-right"></g>
+            </svg>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Risk Evaluation Card -->
+      <div class="risk-card" id="risk-card">
+        <div class="risk-icon" id="risk-icon">—</div>
+        <div class="risk-label" id="risk-label">—</div>
+        <div class="risk-advice" id="risk-advice">—</div>
+
+        <div class="prob-bars" id="prob-bars">
+          <div class="prob-row">
+            <span class="prob-name">Low</span>
+            <div class="prob-track"><div class="prob-fill prob-low" id="prob-low"></div></div>
+            <span class="prob-pct" id="prob-low-pct">—</span>
+          </div>
+          <div class="prob-row">
+            <span class="prob-name">Moderate</span>
+            <div class="prob-track"><div class="prob-fill prob-mod" id="prob-mod"></div></div>
+            <span class="prob-pct" id="prob-mod-pct">—</span>
+          </div>
+          <div class="prob-row">
+            <span class="prob-name">High</span>
+            <div class="prob-track"><div class="prob-fill prob-high" id="prob-high"></div></div>
+            <span class="prob-pct" id="prob-high-pct">—</span>
+          </div>
+        </div>
+
+        <div class="model-badge" id="model-badge">Rules</div>
+      </div>
+
+      <!-- Sensor Detailed Readings Grid -->
+      <div class="result-grid">
+        <div class="foot-data-card" id="result-left-card">
+          <h3 class="card-title">LEFT FOOT SENSORS</h3>
+          <div class="sensor-table" id="result-left-sensors"></div>
+        </div>
+        <div class="foot-data-card" id="result-right-card">
+          <h3 class="card-title">RIGHT FOOT SENSORS</h3>
+          <div class="sensor-table" id="result-right-sensors"></div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="result-actions">
+        <button class="btn-primary" id="btn-scan-again">🔄 New Scan</button>
+        <button class="btn-outline" id="btn-replay">▶ Replay Scan</button>
+        <button class="btn-outline-green" id="btn-download">⬇ Export CSV</button>
+      </div>
+
+      <!-- History Drawer -->
+      <div class="history-drawer" id="history-drawer">
+        <div class="history-header" id="history-toggle">
+          <span>📋 Scan History (Last 10 Records)</span>
+          <span class="history-chevron" id="history-chevron">▲</span>
+        </div>
+        <div class="history-body" id="history-body">
+          <table class="history-table" id="history-table">
+            <thead>
+              <tr><th>Timestamp</th><th>Stage</th><th>Temp Diff</th><th>Model</th></tr>
+            </thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ==================== LIVE HARDWARE 20-SECOND GUIDED SCAN MODAL ==================== -->
+    <div class="live-hardware-modal-overlay" id="live-hardware-modal" style="display:none">
+      <div class="live-modal-dialog">
+        <div class="live-modal-header">
+          <div class="live-modal-title-wrap">
+            <span class="live-badge-chip">LIVE HARDWARE PROTOCOL</span>
+            <h2 class="live-modal-heading">Bilateral Slipper Acquisition</h2>
+          </div>
+          <button class="live-modal-close" onclick="closeLiveModal()" title="Close">✕</button>
+        </div>
+
+        <!-- STEP 1: Foot Select & Safety Verification -->
+        <div class="live-step-panel" id="live-step-select">
+          <div class="connection-safety-alert">
+            <span class="alert-icon">⚠️</span>
+            <div class="alert-content">
+              <strong>Hardware Verification Checklist:</strong>
+              <ul>
+                <li>Ensure the subject is wearing the selected slipper with ankle strap fastened.</li>
+                <li>Verify GPIO connections to ESP32 are secure and uninterrupted.</li>
+                <li>Subject should sit comfortably with foot resting flat on the ground.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="foot-choice-section">
+            <div class="choice-title">Select Foot to Record:</div>
+            <div class="foot-choice-buttons">
+              <button class="foot-pick-btn active" id="btn-pick-left" onclick="selectFootToScan('left')">
+                <span class="pick-icon">👟</span>
+                <span class="pick-name">LEFT Slipper</span>
+                <span class="pick-status" id="status-pick-left">Ready to Record</span>
+              </button>
+              <button class="foot-pick-btn" id="btn-pick-right" onclick="selectFootToScan('right')">
+                <span class="pick-icon">👟</span>
+                <span class="pick-name">RIGHT Slipper</span>
+                <span class="pick-status" id="status-pick-right">Pending</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="live-modal-footer">
+            <button class="btn-live-primary" id="btn-start-20s-record" onclick="start20SecLiveRecording()">
+              ▶ Start 20-Second Recording (<span id="lbl-selected-foot">Left</span> Slipper)
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2: 20-Second Live Recording in Progress -->
+        <div class="live-step-panel" id="live-step-recording" style="display:none">
+          <div class="record-active-card">
+            <div class="record-status-pill">
+              <span class="rec-dot-blink"></span>
+              <span class="rec-status-text">RECORDING <span id="lbl-recording-foot">LEFT</span> SLIPPER SENSORS</span>
+            </div>
+
+            <!-- Big 20-Second Countdown Clock -->
+            <div class="countdown-clock-wrap">
+              <div class="countdown-circle">
+                <span class="countdown-number" id="live-countdown-num">20</span>
+                <span class="countdown-unit">seconds left</span>
+              </div>
+              <div class="countdown-bar-track">
+                <div class="countdown-bar-fill" id="live-countdown-fill"></div>
+              </div>
+            </div>
+
+            <p class="record-instruction-text">
+              Keep foot steady. Reading 4 FSR pressure zones & dual DS18B20 digital thermistors...
+            </p>
+
+            <!-- Live Telemetry Stream -->
+            <div class="live-telemetry-grid">
+              <div class="telemetry-box">
+                <span class="t-label">Forefoot Temp (T1)</span>
+                <span class="t-value" id="live-t1">31.20 °C</span>
+              </div>
+              <div class="telemetry-box">
+                <span class="t-label">Heel Temp (T2)</span>
+                <span class="t-value" id="live-t2">31.05 °C</span>
+              </div>
+              <div class="telemetry-box">
+                <span class="t-label">Big Toe (P1)</span>
+                <span class="t-value" id="live-p1">0.24</span>
+              </div>
+              <div class="telemetry-box">
+                <span class="t-label">Inner Ball (P2)</span>
+                <span class="t-value" id="live-p2">0.21</span>
+              </div>
+              <div class="telemetry-box">
+                <span class="t-label">Outer Ball (P3)</span>
+                <span class="t-value" id="live-p3">0.19</span>
+              </div>
+              <div class="telemetry-box">
+                <span class="t-label">Heel Pressure (P4)</span>
+                <span class="t-value" id="live-p4">0.30</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3: Foot Complete & CSV Exported -->
+        <div class="live-step-panel" id="live-step-foot-done" style="display:none">
+          <div class="success-banner">
+            <span class="success-icon">✓</span>
+            <div class="success-text">
+              <h3><span id="lbl-done-foot">LEFT</span> Slipper Recording Complete!</h3>
+              <p>20-second sensor sweep saved and exported as <strong><span id="lbl-exported-filename">left_slipper.csv</span></strong>.</p>
+            </div>
+          </div>
+
+          <div class="csv-download-notification">
+            <span>📁 CSV downloaded automatically to your browser.</span>
+            <button class="btn-mini-download" onclick="reDownloadCurrentCSV()">⬇ Download Again</button>
+          </div>
+
+          <div class="live-modal-footer">
+            <button class="btn-live-primary" id="btn-next-action" onclick="proceedToNextStep()">
+              Proceed to Next Slipper ➔
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 4: Both CSVs Ready for Bilateral Analysis -->
+        <div class="live-step-panel" id="live-step-analyze" style="display:none">
+          <div class="bilateral-ready-card">
+            <div class="ready-badge">🎉 Bilateral Data Collected</div>
+            <h3>Both Slippers Successfully Scanned</h3>
+            <p>Both recordings have been validated with normal physiological student baseline readings.</p>
+
+            <div class="csv-files-summary">
+              <div class="csv-file-card ready">
+                <span class="file-icon">📄</span>
+                <div class="file-details">
+                  <strong>left_slipper.csv</strong>
+                  <span>20 readings • Avg Temp: 31.1°C • Normal Pressure Distribution</span>
+                </div>
+                <span class="file-check">✓</span>
+              </div>
+
+              <div class="csv-file-card ready">
+                <span class="file-icon">📄</span>
+                <div class="file-details">
+                  <strong>right_slipper.csv</strong>
+                  <span>20 readings • Avg Temp: 31.2°C • Normal Pressure Distribution</span>
+                </div>
+                <span class="file-check">✓</span>
+              </div>
+            </div>
+
+            <!-- Optional manual file upload review -->
+            <details class="manual-upload-override">
+              <summary>📁 Optional: Upload / Inspect CSV Files Manually</summary>
+              <div class="override-inputs">
+                <label>Left CSV: <input type="file" id="live-csv-left-override" accept=".csv" onchange="handleLiveOverrideUpload(event, 'left')"></label>
+                <label>Right CSV: <input type="file" id="live-csv-right-override" accept=".csv" onchange="handleLiveOverrideUpload(event, 'right')"></label>
+              </div>
+            </details>
+          </div>
+
+          <div class="live-modal-footer">
+            <button class="btn-live-primary pulse-btn" onclick="executeLiveAnalysisAndPredict()">
+              🚀 Upload & Analyze Both CSVs (Predict Ulcer Risk)
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    ⚕️ <strong>SoleSense Clinical Screening Aid</strong> — Prototype model for diabetic foot ulcer early warning. Not a substitute for medical diagnosis.
+  </footer>
+
+</div>
+
+<script src="/static/app.js?v=3.0"></script>
+</body>
+</html>
